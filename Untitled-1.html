@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rover Store &amp; Portal — Berita, Katalog &amp; Pengumuman</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --navy: #0b2545;
+      --navy-2: #133c6e;
+      --gold: #f5b700;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --ok: #059669;
+      --danger: #dc2626;
+    }
+
+    body.dark {
+      --bg: #070d19;
+      --surface: #0f172a;
+      --card: #162238;
+      --navy: #08182e;
+      --navy-2: #102a4c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #293b5c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; transition: background 0.25s, color 0.25s; }
+
+    /* ========== ANIMASI STARTUP ========== */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at top, var(--navy-2), #030712 75%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      transition: opacity 0.55s ease, visibility 0.55s ease, transform 0.55s ease;
+    }
+    #splash.hide { opacity: 0; visibility: hidden; transform: scale(1.04); }
+    .splash-logo {
+      width: 78px; height: 78px; border-radius: 20px;
+      background: var(--gold); color: #0b2545; font-size: 2rem; font-weight: 900;
+      display: grid; place-items: center; box-shadow: 0 0 36px rgba(245, 183, 0, 0.45);
+      animation: pulseLogo 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes pulseLogo { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+    .splash-title { color: #fff; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.16em; }
+    .splash-bar { width: 250px; height: 6px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
+    .splash-fill { height: 100%; width: 0%; background: var(--gold); transition: width 0.12s linear; }
+    .splash-text { color: #e2e8f0; font-size: 0.85rem; }
+
+    /* ========== TOPBAR & NAVIGASI ========== */
+    .top-strip {
+      background: #06162b; color: #e2e8f0; font-size: 0.82rem;
+      padding: 7px 20px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .ticker { color: var(--gold); font-weight: 600; }
+
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--navy); color: #fff; border-bottom: 3px solid var(--gold);
+      padding: 12px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--gold); color: #0b2545; font-weight: 900; display: grid; place-items: center; font-size: 1.1rem;
+    }
+    .brand small { display: block; color: #cbd5e1; font-size: 0.74rem; font-weight: 500; }
+
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .nav-btn {
+      border: none; background: transparent; color: #e2e8f0;
+      padding: 8px 13px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.12); }
+    .nav-btn.active { background: var(--gold); color: #0b2545; }
+
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      border: 1px solid transparent; border-radius: 8px; padding: 9px 14px;
+      font-weight: 700; cursor: pointer; font-size: 0.88rem;
+      background: var(--gold); color: #0b2545;
+    }
+    .btn.navy { background: var(--navy-2); color: #fff; }
+    .btn.outline { background: transparent; color: var(--text); border-color: var(--border); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .cart-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      padding: 7px 12px; border-radius: 999px; cursor: pointer; font-weight: 700;
+    }
+    .cart-count { background: var(--gold); color: #0b2545; padding: 1px 7px; border-radius: 999px; font-size: 0.78rem; }
+
+    /* ========== LAYOUT PORTAL ========== */
+    .container { max-width: 1180px; margin: 0 auto; padding: 22px 18px 56px; }
+    .page { display: none; animation: fadeIn 0.25s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .portal-grid { display: grid; grid-template-columns: 1fr 310px; gap: 20px; align-items: start; }
+    @media (max-width: 940px) { .portal-grid { grid-template-columns: 1fr; } }
+
+    .hero-news {
+      position: relative; border-radius: 14px; overflow: hidden;
+      background: var(--navy); border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    .hero-news img { width: 100%; height: 310px; object-fit: cover; display: block; opacity: 0.72; }
+    .hero-overlay {
+      position: inset; position: absolute; inset: 0;
+      background: linear-gradient(180deg, transparent 20%, rgba(4, 15, 31, 0.94) 100%);
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; color: #fff;
+    }
+    .badge-gold {
+      display: inline-block; width: fit-content; background: var(--gold); color: #0b2545;
+      font-weight: 800; font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin: 22px 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--gold);
+    }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card img.thumb { width: 100%; height: 155px; object-fit: cover; display: block; }
+    .card-body { padding: 15px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .meta { font-size: 0.78rem; color: var(--muted); }
+    .price { font-size: 1.15rem; font-weight: 800; color: var(--ok); margin-top: auto; }
+
+    .sidebar-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .sidebar-box h3 { font-size: 1rem; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid var(--gold); }
+    .announce-item { padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 0.88rem; cursor: pointer; }
+    .announce-item:last-child { border-bottom: none; }
+    .announce-item:hover { color: var(--navy-2); }
+
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 16px; }
+    .filters { display: flex; gap: 7px; flex-wrap: wrap; }
+    .chip {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer; font-weight: 700; font-size: 0.84rem;
+    }
+    .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    input, textarea {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.92rem;
+    }
+
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); margin-bottom: 9px;
+    }
+
+    /* ========== MODAL BERITA ========== */
+    .modal {
+      position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 14px; max-width: 680px; width: 100%; max-height: 88vh; overflow-y: auto;
+    }
+    .modal-box img { width: 100%; height: 240px; object-fit: cover; display: block; }
+    .modal-content { padding: 20px; }
+
+    footer { background: var(--navy); color: #cbd5e1; text-align: center; padding: 20px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+  <!-- ANIMASI STARTUP -->
+  <div id="splash">
+    <div class="splash-logo">RS</div>
+    <div class="splash-title">ROVER PORTAL &amp; STORE</div>
+    <div class="splash-bar"><div class="splash-fill" id="splashFill"></div></div>
+    <div class="splash-text" id="splashText">Memuat portal berita &amp; katalog... 0%</div>
+  </div>
+
+  <!-- TOP INFO BAR -->
+  <div class="top-strip">
+    <div class="ticker">PENGUMUMAN: Pembukaan Batch Rakit Rover Edukasi &amp; Katalog Komponen Terbaru</div>
+    <div id="clock">--:--:--</div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">RS</div>
+      <div>
+        <strong>Rover Store Portal</strong>
+        <small>Berita Proyek, Pengumuman &amp; Katalog Jualan</small>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav-btn active" data-page="home">Beranda</button>
+      <button class="nav-btn" data-page="news">Berita</button>
+      <button class="nav-btn" data-page="catalog">Katalog Jualan</button>
+      <button class="nav-btn" data-page="cart">Keranjang</button>
+      <button class="nav-btn" data-page="contact">Kontak</button>
+    </nav>
+
+    <div class="header-actions">
+      <button class="cart-pill" id="openCartBtn">🛒 <span class="cart-count" id="cartCount">0</span></button>
+      <button class="btn sm" id="replaySplashBtn">↻ Intro</button>
+      <button class="btn outline sm" style="color:#fff; border-color:rgba(255,255,255,0.35);" id="themeBtn">🌓</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. BERANDA (GAYA PORTAL BESAR + SIDEBAR) -->
+    <section class="page active" id="page-home">
+      <div class="portal-grid">
+        <div>
+          <div class="hero-news" id="heroNews"></div>
+
+          <div class="section-head">
+            <h2>Berita &amp; Liputan Terbaru</h2>
+            <button class="btn outline sm" data-go="news">Semua Berita</button>
+          </div>
+          <div class="grid-2" id="homeNewsGrid"></div>
+
+          <div class="section-head">
+            <h2>Produk &amp; Jasa Unggulan</h2>
+            <button class="btn navy sm" data-go="catalog">Buka Katalog</button>
+          </div>
+          <div class="grid-3" id="homeProductsGrid"></div>
+        </div>
+
+        <aside>
+          <div class="sidebar-box">
+            <h3>Pengumuman Terbaru</h3>
+            <div id="announceList"></div>
+          </div>
+          <div class="sidebar-box">
+            <h3>Ringkasan Toko</h3>
+            <p class="meta" style="line-height:1.7;">
+              • Tersedia unit rover siap rakit<br />
+              • Terima pesanan komponen &amp; wiring<br />
+              • Checkout langsung via WhatsApp
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. HALAMAN BERITA -->
+    <section class="page" id="page-news">
+      <div class="section-head">
+        <h1>Arsip Berita &amp; Artikel</h1>
+      </div>
+      <div class="grid-3" id="allNewsGrid"></div>
+    </section>
+
+    <!-- 3. KATALOG JUALAN -->
+    <section class="page" id="page-catalog">
+      <div class="section-head">
+        <h1>Katalog Produk &amp; Jasa</h1>
+      </div>
+      <div class="toolbar">
+        <div class="filters">
+          <button class="chip active" data-cat="Semua">Semua</button>
+          <button class="chip" data-cat="Unit Rover">Unit Rover</button>
+          <button class="chip" data-cat="Komponen">Komponen</button>
+          <button class="chip" data-cat="Jasa">Jasa</button>
+        </div>
+        <input type="text" id="searchInput" placeholder="Cari unit, sensor, atau jasa..." style="max-width: 280px;" />
+      </div>
+      <div class="grid-3" id="catalogGrid"></div>
+    </section>
+
+    <!-- 4. KERANJANG & CHECKOUT -->
+    <section class="page" id="page-cart">
+      <div class="section-head">
+        <h1>Keranjang Belanja</h1>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-body">
+            <h3>Item Dipilih</h3>
+            <div id="cartItems"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body">
+            <h3>Ringkasan Pesanan</h3>
+            <div style="display:flex; justify-content:space-between;"><span>Jumlah Item</span><strong id="sumQty">0</strong></div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span>Total Harga</span><strong id="sumTotal" style="color:var(--ok);">Rp 0</strong></div>
+            <label class="meta">Nama Pembeli</label>
+            <input id="buyerName" placeholder="Contoh: Raka" style="margin:4px 0 10px;" />
+            <label class="meta">Alamat / Catatan</label>
+            <textarea id="buyerNote" rows="3" placeholder="Alamat pengiriman atau spesifikasi..." style="margin:4px 0 12px;"></textarea>
+            <button class="btn ok" id="waCheckoutBtn">Kirim Pesanan ke WhatsApp</button>
+            <button class="btn outline" id="clearCartBtn">Kosongkan Keranjang</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. KONTAK -->
+    <section class="page" id="page-contact">
+      <div class="section-head">
+        <h1>Kontak &amp; Informasi Usaha</h1>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-body">
+            <h3>Cara Mengganti Gambar Asli</h3>
+            <p class="meta" style="line-height:1.7;">
+              Di dalam <code>&lt;script&gt;</code>, ubah properti <code>img</code> pada array <code>NEWS</code> dan <code>PRODUCTS</code> menjadi path file lokal (misalnya <code>"img/rover1.jpg"</code>) atau URL gambar yang kamu punya.
+            </p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body">
+            <h3>Nomor WhatsApp Penjual</h3>
+            <p class="meta" style="line-height:1.7;">
+              Ubah <code>SELLER_WA</code> di bagian <code>&lt;script&gt;</code> dengan format <code>628xxxxxxxxxx</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL BACA BERITA -->
+  <div class="modal" id="newsModal">
+    <div class="modal-box">
+      <img id="modalImg" alt="" />
+      <div class="modal-content">
+        <span class="badge-gold" id="modalTag"></span>
+        <h2 id="modalTitle" style="margin-bottom:6px;"></h2>
+        <div class="meta" id="modalDate" style="margin-bottom:12px;"></div>
+        <p id="modalBody" style="line-height:1.75; margin-bottom:16px;"></p>
+        <button class="btn navy" id="closeModalBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2026 Rover Store Portal — Katalog &amp; Informasi Proyek
+  </footer>
+
+  <script>
+    const SELLER_WA = "6281234567890";
+
+    // Helper gambar SVG offline (bisa diganti foto asli)
+    const svgImg = (label, c1, c2) =>
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="800" height="420" fill="url(#g)"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-size="38" font-weight="800">${label}</text></svg>`);
+
+    const NEWS = [
+      {
+        id: 1, tag: "Liputan Utama", date: "30 Des 2026",
+        title: "Peluncuran Seri Rover Edukasi & Paket Perakitan Kustom untuk Mahasiswa",
+        img: svgImg("ROVER EDUKASI 2026", "#0b2545", "#1d4ed8"),
+        summary: "Unit uji coba kini tersedia dalam beberapa paket lengkap dengan dokumentasi wiring dasar.",
+        body: "Kami membuka katalog seri Rover Edukasi yang dirancang untuk kebutuhan praktikum, tugas akhir, maupun eksperimen mandiri. Setiap unit melalui pengecekan kontinuitas kabel, dudukan baterai, dan uji gerak dasar sebelum dikirim ke pembeli."
+      },
+      {
+        id: 2, tag: "Workshop", date: "22 Des 2026",
+        title: "Tips Manajemen Kabel & Daya pada Chassis 4WD",
+        img: svgImg("WIRING & POWER LAB", "#0f3d3e", "#0d9488"),
+        summary: "Panduan singkat mencegah drop tegangan saat motor mulai berakselerasi.",
+        body: "Pemisahan jalur logika dan jalur motor serta penggunaan konektor yang kokoh membantu mengurangi reset mendadak pada proyek rover skala kecil-menengah."
+      },
+      {
+        id: 3, tag: "Katalog", date: "15 Des 2026",
+        title: "Penambahan Modul Sensor & Display I2C di Etalase",
+        img: svgImg("SENSOR & DISPLAY KIT", "#3b0764", "#7e22ce"),
+        summary: "Pembeli kini bisa menambah modul tambahan langsung ke keranjang pesanan.",
+        body: "Selain paket unit utuh, pelanggan dapat membeli komponen pendukung seperti sensor jarak dan layar I2C untuk memperbarui proyek yang sudah ada."
+      }
+    ];
+
+    const PRODUCTS = [
+      { id: 1, name: "Mini Rover Edukasi", cat: "Unit Rover", price: 350000, img: svgImg("MINI ROVER", "#0b2545", "#0284c7"), desc: "Unit dasar siap rakit/uji untuk belajar robotika." },
+      { id: 2, name: "Rover 4WD Custom", cat: "Unit Rover", price: 650000, img: svgImg("ROVER 4WD", "#1e293b", "#475569"), desc: "Rangka kokoh dengan ruang ekspansi sensor." },
+      { id: 3, name: "Kit Sensor Ultrasonik + Servo", cat: "Komponen", price: 75000, img: svgImg("SENSOR KIT", "#064e3b", "#059669"), desc: "Modul pendeteksi jarak + dudukan putar." },
+      { id: 4, name: "Layar LCD I2C 16x2", cat: "Komponen", price: 45000, img: svgImg("LCD I2C", "#312e81", "#4f46e5"), desc: "Display status ringkas hemat pin." },
+      { id: 5, name: "Jasa Rakit & Wiring", cat: "Jasa", price: 150000, img: svgImg("JASA RAKIT", "#7c2d12", "#ea580c"), desc: "Perakitan komponen, solder rapi & tes fungsi." },
+      { id: 6, name: "Jasa Casing / Bracket", cat: "Jasa", price: 120000, img: svgImg("CUSTOM CASE", "#4c0519", "#e11d48"), desc: "Penyesuaian dudukan sesuai ukuran modul." }
+    ];
+
+    const rupiah = (n) => "Rp " + Number(n).toLocaleString("id-ID");
+
+    // Splash
+    const splash = document.getElementById("splash");
+    function runStartup() {
+      splash.classList.remove("hide");
+      let p = 0;
+      const t = setInterval(() => {
+        p += Math.floor(Math.random() * 18) + 10;
+        if (p >= 100) {
+          p = 100; clearInterval(t);
+          document.getElementById("splashFill").style.width = "100%";
+          document.getElementById("splashText").textContent = "Portal siap! 100%";
+          setTimeout(() => splash.classList.add("hide"), 300);
+        } else {
+          document.getElementById("splashFill").style.width = p + "%";
+          document.getElementById("splashText").textContent = `Memuat portal berita & katalog... ${p}%`;
+        }
+      }, 115);
+    }
+    runStartup();
+    document.getElementById("replaySplashBtn").onclick = runStartup;
+
+    // Clock
+    setInterval(() => {
+      document.getElementById("clock").textContent = new Date().toLocaleTimeString("id-ID");
+    }, 1000);
+
+    // Nav
+    const navBtns = document.querySelectorAll(".nav-btn");
+    const pages = document.querySelectorAll(".page");
+    function goToPage(name) {
+      navBtns.forEach(b => b.classList.toggle("active", b.dataset.page === name));
+      pages.forEach(p => p.classList.toggle("active", p.id === `page-${name}`));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    navBtns.forEach(b => b.onclick = () => goToPage(b.dataset.page));
+    document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => goToPage(b.dataset.go));
+    document.getElementById("openCartBtn").onclick = () => goToPage("cart");
+
+    // Modal Berita
+    const modal = document.getElementById("newsModal");
+    function openNews(n) {
+      document.getElementById("modalImg").src = n.img;
+      document.getElementById("modalTag").textContent = n.tag;
+      document.getElementById("modalTitle").textContent = n.title;
+      document.getElementById("modalDate").textContent = n.date;
+      document.getElementById("modalBody").textContent = n.body;
+      modal.classList.add("open");
+    }
+    document.getElementById("closeModalBtn").onclick = () => modal.classList.remove("open");
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
+
+    function makeNewsCard(n) {
+      const c = document.createElement("div");
+      c.className = "card";
+      c.style.cursor = "pointer";
+      c.innerHTML = `<img class="thumb" src="${n.img}" alt="${n.title}" /><div class="card-body"><span class="meta">${n.tag} • ${n.date}</span><h3>${n.title}</h3><p class="meta">${n.summary}</p></div>`;
+      c.onclick = () => openNews(n);
+      return c;
+    }
+
+    // Render Berita
+    const hero = NEWS[0];
+    document.getElementById("heroNews").innerHTML = `
+      <img src="${hero.img}" alt="${hero.title}" />
+      <div class="hero-overlay">
+        <span class="badge-gold">${hero.tag} • ${hero.date}</span>
+        <h1 style="font-size:1.55rem; margin-bottom:6px;">${hero.title}</h1>
+        <p style="color:#e2e8f0; font-size:0.92rem; margin-bottom:12px;">${hero.summary}</p>
+        <button class="btn sm" style="width:fit-content;" id="heroReadBtn">Baca Selengkapnya</button>
+      </div>`;
+    document.getElementById("heroReadBtn").onclick = () => openNews(hero);
+
+    NEWS.slice(1).forEach(n => document.getElementById("homeNewsGrid").appendChild(makeNewsCard(n)));
+    NEWS.forEach(n => document.getElementById("allNewsGrid").appendChild(makeNewsCard(n)));
+
+    // Sidebar Pengumuman
+    const annEl = document.getElementById("announceList");
+    NEWS.forEach(n => {
+      const div = document.createElement("div");
+      div.className = "announce-item";
+      div.innerHTML = `<strong>${n.title}</strong><div class="meta">${n.date}</div>`;
+      div.onclick = () => openNews(n);
+      annEl.appendChild(div);
+    });
+
+    // Cart
+    let cart = JSON.parse(localStorage.getItem("rover_portal_cart") || "[]");
+    function saveCart() { localStorage.setItem("rover_portal_cart", JSON.stringify(cart)); updateCartUI(); }
+    function addToCart(id) {
+      const f = cart.find(i => i.id === id);
+      if (f) f.qty++; else cart.push({ id, qty: 1 });
+      saveCart();
+    }
+    function changeQty(id, d) {
+      const f = cart.find(i => i.id === id);
+      if (!f) return;
+      f.qty += d;
+      if (f.qty <= 0) cart = cart.filter(i => i.id !== id);
+      saveCart();
+    }
+    function updateCartUI() {
+      const qty = cart.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("cartCount").textContent = qty;
+      document.getElementById("sumQty").textContent = qty;
+      const wrap = document.getElementById("cartItems");
+      if (!cart.length) {
+        wrap.innerHTML = `<p class="meta">Keranjang masih kosong.</p>`;
+        document.getElementById("sumTotal").textContent = "Rp 0";
+        return;
+      }
+      let total = 0;
+      wrap.innerHTML = "";
+      cart.forEach(item => {
+        const p = PRODUCTS.find(x => x.id === item.id);
+        if (!p) return;
+        const sub = p.price * item.qty; total += sub;
+        const row = document.createElement("div");
+        row.className = "cart-row";
+        row.innerHTML = `<div><strong>${p.name}</strong><div class="meta">${rupiah(p.price)} × ${item.qty} = <strong>${rupiah(sub)}</strong></div></div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn outline sm" data-d="-1">-</button><span>${item.qty}</span><button class="btn outline sm" data-d="1">+</button>
+            <button class="btn danger sm" data-del="1">Hapus</button>
+          </div>`;
+        row.querySelector('[data-d="-1"]').onclick = () => changeQty(p.id, -1);
+        row.querySelector('[data-d="1"]').onclick = () => changeQty(p.id, 1);
+        row.querySelector('[data-del]').onclick = () => { cart = cart.filter(i => i.id !== p.id); saveCart(); };
+        wrap.appendChild(row);
+      });
+      document.getElementById("sumTotal").textContent = rupiah(total);
+    }
+
+    function makeProductCard(p) {
+      const c = document.createElement("div");
+      c.className = "card";
+      c.innerHTML = `<img class="thumb" src="${p.img}" alt="${p.name}" /><div class="card-body"><span class="meta">${p.cat}</span><h3>${p.name}</h3><p class="meta">${p.desc}</p><div class="price">${rupiah(p.price)}</div><button class="btn navy sm" style="margin-top:6px;">+ Keranjang</button></div>`;
+      const btn = c.querySelector("button");
+      btn.onclick = () => { addToCart(p.id); btn.textContent = "✓ Masuk Keranjang"; setTimeout(() => btn.textContent = "+ Keranjang", 900); };
+      return c;
+    }
+
+    PRODUCTS.slice(0, 3).forEach(p => document.getElementById("homeProductsGrid").appendChild(makeProductCard(p)));
+
+    let curCat = "Semua";
+    function renderCatalog() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const grid = document.getElementById("catalogGrid");
+      grid.innerHTML = "";
+      PRODUCTS.filter(p => (curCat === "Semua" || p.cat === curCat) && p.name.toLowerCase().includes(q))
+        .forEach(p => grid.appendChild(makeProductCard(p)));
+    }
+    renderCatalog();
+
+    document.querySelectorAll(".chip").forEach(ch => ch.onclick = () => {
+      document.querySelectorAll(".chip").forEach(x => x.classList.remove("active"));
+      ch.classList.add("active"); curCat = ch.dataset.cat; renderCatalog();
+    });
+    document.getElementById("searchInput").oninput = renderCatalog;
+
+    document.getElementById("clearCartBtn").onclick = () => { cart = []; saveCart(); };
+    document.getElementById("waCheckoutBtn").onclick = () => {
+      if (!cart.length) return alert("Keranjang masih kosong!");
+      const name = document.getElementById("buyerName").value.trim() || "-";
+      const note = document.getElementById("buyerNote").value.trim() || "-";
+      let total = 0;
+      const lines = cart.map(i => { const p = PRODUCTS.find(x => x.id === i.id); const sub = p.price * i.qty; total += sub; return `- ${p.name} x${i.qty} (${rupiah(sub)})`; });
+      const msg = `Halo, saya mau pesan:\n${lines.join("\n")}\n\nTotal: ${rupiah(total)}\nNama: ${name}\nCatatan: ${note}`;
+      window.open(`https://wa.me/${SELLER_WA}?text=${encodeURIComponent(msg)}`, "_blank");
+    };
+
+    document.getElementById("themeBtn").onclick = () => document.body.classList.toggle("dark");
+    updateCartUI();
+  </script>
+</body>
+</html>
